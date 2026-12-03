@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -10,9 +11,18 @@ class CourseManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
+    }
+
     public function test_course_resource_renders_shared_pages_and_completes_crud(): void
     {
-        $course = Course::factory()->create();
+        $course = Course::factory()->create(['user_id' => $this->user->id]);
 
         $this->get(route('courses.index'))
             ->assertOk()
