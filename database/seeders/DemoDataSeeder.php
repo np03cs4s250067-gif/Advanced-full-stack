@@ -21,6 +21,15 @@ class DemoDataSeeder extends Seeder
             ]);
         }
 
+        $demoUser = User::updateOrCreate(
+            ['email' => 'layla@gmail.com'],
+            [
+                'name' => 'Layla',
+                'password' => bcrypt('Password123'),
+                'role' => 'user',
+            ]
+        );
+
         for ($i = 1; $i <= 50; $i++) {
             $number = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
 
@@ -38,16 +47,17 @@ class DemoDataSeeder extends Seeder
         for ($i = 1; $i <= 20; $i++) {
             $number = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
 
-            $course = Course::make([
-                'name' => 'Course '.$number,
-                'description' => 'Basic course '.$number,
-                'duration' => fake()->numberBetween(4, 12),
-                'fee' => fake()->randomFloat(2, 10000, 50000),
-                'difficulty' => fake()->randomElement(['Easy', 'Medium', 'Hard']),
-                'is_active' => true,
-            ]);
-
-            $course->forceFill(['user_id' => $admin->id])->save();
+            Course::updateOrCreate(
+                ['name' => 'Course '.$number],
+                [
+                    'description' => 'Basic course '.$number,
+                    'duration' => fake()->numberBetween(4, 12),
+                    'fee' => fake()->randomFloat(2, 10000, 50000),
+                    'difficulty' => fake()->randomElement(['Easy', 'Medium', 'Hard']),
+                    'is_active' => true,
+                    'user_id' => $demoUser->id,
+                ]
+            );
         }
     }
 }
