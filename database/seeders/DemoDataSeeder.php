@@ -22,23 +22,29 @@ class DemoDataSeeder extends Seeder
         }
 
         for ($i = 1; $i <= 50; $i++) {
+            $number = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+
             Student::updateOrCreate(
-                ['email' => sprintf('student%02d@example.com', $i)],
+                ['email' => $number.'@gmail.com'],
                 [
-                    'name' => fake()->name(),
-                    'phone' => fake()->numerify('98########'),
-                    'address' => fake()->address(),
+                    'name' => 'student'.$number,
+                    'phone' => fake()->numerify('988888##'),
+                    'address' => 'Kathmandu',
                     'date_of_birth' => fake()->dateTimeBetween('-35 years', '-18 years')->format('Y-m-d'),
                 ]
             );
+        }
+
+        for ($i = 1; $i <= 20; $i++) {
+            $number = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
 
             $course = Course::make([
-                'name' => fake()->words(fake()->numberBetween(2, 4), true),
-                'description' => fake()->paragraph(),
-                'duration' => fake()->numberBetween(4, 52),
-                'fee' => fake()->randomFloat(2, 1000, 50000),
+                'name' => 'Course '.$number,
+                'description' => 'Basic course '.$number,
+                'duration' => fake()->numberBetween(4, 12),
+                'fee' => fake()->randomFloat(2, 10000, 50000),
                 'difficulty' => fake()->randomElement(['Easy', 'Medium', 'Hard']),
-                'is_active' => fake()->boolean(85),
+                'is_active' => true,
             ]);
 
             $course->forceFill(['user_id' => $admin->id])->save();
