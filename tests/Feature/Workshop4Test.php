@@ -40,6 +40,18 @@ class Workshop4Test extends TestCase
         ])->assertSessionHasErrors(['name', 'email', 'password']);
     }
 
+    public function test_registration_rejects_a_duplicate_email(): void
+    {
+        User::factory()->create(['email' => 'existing@example.com']);
+
+        $this->post('/register', [
+            'name' => 'Duplicate User',
+            'email' => 'existing@example.com',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+        ])->assertSessionHasErrors(['email']);
+    }
+
     public function test_login_logout_and_protected_routes(): void
     {
         $user = User::factory()->create([
@@ -57,6 +69,38 @@ class Workshop4Test extends TestCase
         $this->get('/courses')->assertRedirect('/login');
     }
 
+    public function test_login_rejects_invalid_credentials(): void
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('Password123'),
+        ]);
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'WrongPassword123',
+        ])
+            ->assertRedirect()
+            ->assertSessionHasErrors(['email']);
+    }
+
+    public function test_login_regenerates_the_session(): void
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('Password123'),
+        ]);
+
+        $this->withSession(['session_marker' => 'before-login']);
+        $previousSessionId = session()->getId();
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'Password123',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($previousSessionId, session()->getId());
+    }
+
     public function test_normal_user_cannot_view_another_users_course(): void
     {
         $owner = User::factory()->create();
@@ -66,6 +110,35 @@ class Workshop4Test extends TestCase
         $this->actingAs($other)
             ->get(route('courses.show', $course))
             ->assertForbidden();
+    }
+
+    public function test_normal_user_cannot_edit_update_or_delete_another_users_course(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $course = Course::factory()->create(['user_id' => $owner->id]);
+
+        $this->actingAs($other)
+            ->get(route('courses.edit', $course))
+            ->assertForbidden();
+
+        $this->actingAs($other)
+            ->put(route('courses.update', $course), [
+                'name' => 'Changed Name',
+                'description' => 'Changed description',
+                'duration' => 30,
+                'fee' => 100,
+                'difficulty' => 'Hard',
+                'is_active' => true,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($other)
+            ->delete(route('courses.destroy', $course))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('courses', ['id' => $course->id]);
+        $this->assertNotSame('Changed Name', $course->fresh()->name);
     }
 
     public function test_course_is_created_for_the_authenticated_owner(): void
@@ -97,5 +170,28 @@ class Workshop4Test extends TestCase
         $this->actingAs($admin)
             ->get(route('courses.edit', $course))
             ->assertOk();
+
+        $this->actingAs($admin)
+            ->put(route('courses.update', $course), [
+                'name' => 'Admin Updated',
+                'description' => 'Updated by admin',
+                'duration' => 45,
+                'fee' => 250,
+                'difficulty' => 'Hard',
+                'is_active' => true,
+            ])
+            ->assertRedirect(route('courses.show', $course));
+
+        $this->assertDatabaseHas('courses', [
+            'id' => $course->id,
+            'name' => 'Admin Updated',
+            'user_id' => $owner->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('courses.destroy', $course))
+            ->assertRedirect(route('courses.index'));
+
+        $this->assertDatabaseMissing('courses', ['id' => $course->id]);
     }
 }
